@@ -638,6 +638,7 @@ fn family_desc(harness_id: &str) -> &'static str {
     match harness_id.split('-').next().unwrap_or(harness_id) {
         "cursor" => "Cursor editor links (user + project).",
         "claude" => "Claude Code links (user + project).",
+        "codex" => "Codex CLI links into ~/.codex.",
         "pi" => "Pi coding agent links into ~/.pi/agent.",
         "agents" => "Generic user-level skills dir shared by agent CLIs.",
         _ => "",
