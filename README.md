@@ -13,7 +13,7 @@ This repository is a personal project shared as a showcase, not a supported gene
 ## How it works
 
 - **Kitchen:** your own folder of skills, rules, and extensions. It is the single source of truth, and it does not live in this repository. See [KITCHEN.md](KITCHEN.md).
-- **Harnesses:** the tools that load skills, such as Cursor, Claude, Pi, or anything reading `~/.agents/skills`. Each one is described in [`harnesses/targets.json`](harnesses/targets.json).
+- **Harnesses:** the tools that load skills, such as Cursor, Claude, Codex, Pi, or anything reading `~/.agents/skills`. Each one is described in [`harnesses/targets.json`](harnesses/targets.json).
 - **Serving:** `chef` symlinks kitchen items into each harness's directory. Edit a skill once in the kitchen and every harness sees the change.
 
 ## Requirements
@@ -157,6 +157,7 @@ Claude (user) (claude-user)
 | `cursor-user` | `~/.cursor/skills` | `~/.cursor/rules` | |
 | `claude-user` | `~/.claude/skills` | | |
 | `pi` | `~/.pi/agent/skills` | | `~/.pi/agent/extensions` |
+| `codex-user` | `~/.codex/skills` | | |
 | `agents` | `~/.agents/skills` | | |
 | `cursor-project` | `<project>/.cursor/skills` | `<project>/.cursor/rules` | |
 | `claude-project` | `<project>/.claude/skills` | | |

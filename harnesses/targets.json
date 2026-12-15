@@ -26,6 +26,13 @@
       }
     },
     {
+      "id": "codex-user",
+      "label": "Codex (user)",
+      "kinds": {
+        "skills": { "dir": "~/.codex/skills", "mode": "dir" }
+      }
+    },
+    {
       "id": "agents",
       "label": "Agents",
       "kinds": {
