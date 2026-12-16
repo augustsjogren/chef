@@ -109,3 +109,64 @@ fn help_lists_update_not_prep() {
     assert!(!stdout.contains("prep"));
     assert!(!stdout.contains("refresh-skills"));
 }
+
+#[cfg(unix)]
+#[test]
+fn serve_link_with_items_links_only_those_items() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let kitchen = dir.path().join("kitchen");
+    for name in ["picked", "skipped"] {
+        let skill = kitchen.join("skills").join(name);
+        std::fs::create_dir_all(&skill).unwrap();
+        std::fs::write(skill.join("SKILL.md"), format!("---\nname: {name}\n---\n")).unwrap();
+    }
+    std::fs::create_dir_all(kitchen.join("rules")).unwrap();
+    std::fs::write(kitchen.join("rules/skipped-rule.md"), "rule").unwrap();
+    std::fs::create_dir_all(&home).unwrap();
+
+    let output = chef()
+        .args(["serve", "link", "claude-user", "skills/picked"])
+        .env("HOME", &home)
+        .env("CHEF_KITCHEN", &kitchen)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let skills = home.join(".claude/skills");
+    assert_eq!(
+        std::fs::read_link(skills.join("picked")).unwrap(),
+        kitchen.canonicalize().unwrap().join("skills/picked")
+    );
+    assert!(std::fs::symlink_metadata(skills.join("skipped")).is_err());
+    assert!(std::fs::symlink_metadata(home.join(".claude/rules/skipped-rule.md")).is_err());
+    assert!(!home.join(".claude/CLAUDE.md").exists());
+}
+
+#[test]
+fn serve_link_rejects_unknown_item() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let kitchen = dir.path().join("kitchen");
+    std::fs::create_dir_all(kitchen.join("skills/real")).unwrap();
+    std::fs::write(
+        kitchen.join("skills/real/SKILL.md"),
+        "---\nname: real\n---\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(&home).unwrap();
+
+    let output = chef()
+        .args(["serve", "link", "claude-user", "skills/real", "skills/typo"])
+        .env("HOME", &home)
+        .env("CHEF_KITCHEN", &kitchen)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("skills/typo"));
+    assert!(std::fs::symlink_metadata(home.join(".claude/skills/real")).is_err());
+}

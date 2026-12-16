@@ -126,7 +126,7 @@ Running `chef` without a subcommand opens the browse TUI. No reservation require
 | `chef bootstrap [--harness <id>]` | Link the bundled `chef` and `chef-add-skill` skills into a harness |
 | `chef serve` | Print link status for every harness (same as `chef serve status`) |
 | `chef serve harnesses` | List harness ids |
-| `chef serve link <id>` / `unlink <id>` | Link or unlink the kitchen in one harness |
+| `chef serve link <id> [item…]` / `unlink <id> [item…]` | Link or unlink the kitchen in one harness, or only the named items (`skills/tldr`) |
 | `chef serve sync [<id>…]` | Link several harnesses in one pass |
 | `chef serve --dry-run …` | Preview changes without touching harness directories |
 | `chef update` | Pull this repository, reinstall `chef`, and refresh the bundled skills (clone installs only) |
