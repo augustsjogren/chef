@@ -91,11 +91,17 @@ enum Cmd {
 enum ServeCmd {
     Status,
     Harnesses,
+    /// Link kitchen items into a harness (default: every item)
     Link {
         harness: String,
+        /// Item keys as `serve status` prints them, e.g. `skills/tldr`
+        items: Vec<String>,
     },
+    /// Unlink kitchen items from a harness (default: every item)
     Unlink {
         harness: String,
+        /// Item keys as `serve status` prints them, e.g. `skills/tldr`
+        items: Vec<String>,
     },
     /// Link every given harness (default: all non-project harnesses) in one pass
     Sync {
@@ -279,8 +285,12 @@ fn serve(project: Option<PathBuf>, cmd: Option<ServeCmd>, dry_run: bool) -> Resu
             }
             Ok(())
         }
-        Some(ServeCmd::Link { harness }) => apply(&harness, project.as_deref(), true, dry_run),
-        Some(ServeCmd::Unlink { harness }) => apply(&harness, project.as_deref(), false, dry_run),
+        Some(ServeCmd::Link { harness, items }) => {
+            apply(&harness, project.as_deref(), true, dry_run, &items)
+        }
+        Some(ServeCmd::Unlink { harness, items }) => {
+            apply(&harness, project.as_deref(), false, dry_run, &items)
+        }
         Some(ServeCmd::Sync { harnesses }) => {
             let ids: Vec<String> = if harnesses.is_empty() {
                 load_harnesses()?
@@ -293,7 +303,7 @@ fn serve(project: Option<PathBuf>, cmd: Option<ServeCmd>, dry_run: bool) -> Resu
             };
             for id in ids {
                 println!("# {id}");
-                apply(&id, project.as_deref(), true, dry_run)?;
+                apply(&id, project.as_deref(), true, dry_run, &[])?;
                 println!();
             }
             Ok(())
@@ -360,12 +370,18 @@ fn print_serve_status(h: &chef::Harness, project: Option<&std::path::Path>) -> R
     Ok(())
 }
 
-fn apply(id: &str, project: Option<&std::path::Path>, link: bool, dry_run: bool) -> Result<()> {
+fn apply(
+    id: &str,
+    project: Option<&std::path::Path>,
+    link: bool,
+    dry_run: bool,
+    only: &[String],
+) -> Result<()> {
     let harness = harness_by_id(id)?;
     if harness.project && project.is_none() {
         bail!("{} needs --project", harness.id);
     }
-    for item in items_for(&harness, project)? {
+    for item in select_items(items_for(&harness, project)?, only, &harness.id)? {
         if dry_run {
             println!(
                 "{}: would {} → {}",
@@ -384,8 +400,30 @@ fn apply(id: &str, project: Option<&std::path::Path>, link: bool, dry_run: bool)
     }
     // Refresh the managed `@import` block (e.g. `~/.claude/CLAUDE.md`) so
     // it matches the new link state. Dry-run reports the planned change.
-    if let Some(report) = chef::memory::sync_memory(&harness, project, dry_run, link)? {
+    let link_pass = link && only.is_empty();
+    if let Some(report) = chef::memory::sync_memory(&harness, project, dry_run, link_pass)? {
         println!("{}", report.line(dry_run));
     }
     Ok(())
+}
+
+fn select_items(items: Vec<item::Item>, only: &[String], harness: &str) -> Result<Vec<item::Item>> {
+    if only.is_empty() {
+        return Ok(items);
+    }
+    let unknown: Vec<&str> = only
+        .iter()
+        .filter(|key| !items.iter().any(|item| &item.key() == *key))
+        .map(String::as_str)
+        .collect();
+    if !unknown.is_empty() {
+        bail!(
+            "not in {harness}: {} (see `chef serve status`)",
+            unknown.join(", ")
+        );
+    }
+    Ok(items
+        .into_iter()
+        .filter(|item| only.contains(&item.key()))
+        .collect())
 }

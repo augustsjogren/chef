@@ -76,7 +76,7 @@ Edit the canonical skill in the kitchen, not a harness symlink:
 <kitchen>/skills/<skill-name>/SKILL.md
 ```
 
-Harness entries are symlinks, so edits show up immediately. New skills need `chef serve link <harness>` (or `chef serve sync`). Do not maintain separate copies under `~/.cursor/skills`, `~/.claude/skills`, or `~/.pi/agent/skills`.
+Harness entries are symlinks, so edits show up immediately. New skills need `chef serve link <harness> skills/<name>` (or `chef serve sync`). Without item keys, `link` links every kitchen item, including rules that write a memory block. Do not maintain separate copies under `~/.cursor/skills`, `~/.claude/skills`, or `~/.pi/agent/skills`.
 
 ## Adding skills
 
